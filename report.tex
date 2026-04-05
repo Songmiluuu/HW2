@@ -1,0 +1,438 @@
+% Compile with: pdflatex report.tex
+\documentclass[12pt,a4paper]{article}
+
+\usepackage[T5]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[vietnamese]{babel}
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{float}
+\usepackage[hidelinks]{hyperref}
+\usepackage{enumitem}
+\usepackage{xcolor}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.6em}
+\renewcommand{\arraystretch}{1.2}
+\graphicspath{{docs/screenshots/}}
+
+\newcommand{\CourseName}{Introduction to Artificial Intelligence}
+\newcommand{\HomeworkTitle}{Homework 2: Chess AI With GUI}
+\newcommand{\StudentName}{[Điền họ và tên]}
+\newcommand{\StudentID}{[Điền MSSV]}
+\newcommand{\ClassName}{[Điền lớp]}
+\newcommand{\InstructorName}{[Điền tên giảng viên]}
+
+\begin{document}
+
+\begin{titlepage}
+    \centering
+    {\Large \textbf{TRƯỜNG / KHOA / BỘ MÔN}}\\[1.5cm]
+    {\large \textbf{\CourseName}}\\[0.5cm]
+    {\Huge \textbf{\HomeworkTitle}}\\[1.2cm]
+
+    \begin{tabular}{rl}
+        Họ và tên: & \StudentName \\
+        MSSV: & \StudentID \\
+        Lớp: & \ClassName \\
+        Giảng viên: & \InstructorName \\
+    \end{tabular}
+
+    \vfill
+
+    {\large \today}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+\section{Giới thiệu}
+
+Đề tài xây dựng một chương trình Chess AI có giao diện đồ họa bằng Python nhằm đáp ứng đầy đủ rubric của Homework 2 môn \textit{Introduction to Artificial Intelligence}. Project tập trung vào tính ổn định, dễ demo, dễ benchmark và dễ viết báo cáo hơn là cố gắng đạt sức mạnh thi đấu ở mức engine chuyên nghiệp.
+
+Hệ thống bao gồm bốn thành phần chính:
+\begin{itemize}[leftmargin=1.5cm]
+    \item GUI bàn cờ chạy bằng \texttt{pygame}
+    \item AI dùng \textit{Alpha-Beta Pruning}
+    \item AI dùng \textit{Monte Carlo Tree Search (MCTS)}
+    \item Benchmark và so sánh định lượng giữa hai thuật toán
+\end{itemize}
+
+\section{Mục tiêu và rubric}
+
+Các yêu cầu chính của bài làm được đáp ứng như sau:
+
+\begin{table}[H]
+    \centering
+    \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{0.34\textwidth} X}
+        \toprule
+        \textbf{Yêu cầu} & \textbf{Cách thực hiện trong project} \\
+        \midrule
+        Chess GUI chạy được & Dùng \texttt{pygame} để vẽ bàn cờ, quân cờ, highlight nước đi, trạng thái game và các nút điều khiển. \\
+        AI dùng Alpha-Beta Pruning & Cài đặt minimax có alpha-beta pruning trong \texttt{src/ai/alpha\_beta\_agent.py}. \\
+        AI dùng MCTS & Cài đặt đầy đủ 4 bước Selection, Expansion, Simulation, Backpropagation trong \texttt{src/ai/mcts\_agent.py}. \\
+        So sánh Alpha-Beta vs MCTS + documentation & Tạo benchmark tự động, xuất \texttt{CSV} và \texttt{Markdown}, đồng thời viết tài liệu mô tả kiến trúc, thuật toán và kết quả thực nghiệm. \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\section{Công nghệ sử dụng}
+
+\begin{itemize}[leftmargin=1.5cm]
+    \item \textbf{Python 3.11+}: ngôn ngữ chính để xây dựng toàn bộ hệ thống
+    \item \textbf{python-chess}: quản lý luật cờ, nước đi hợp lệ, trạng thái check/checkmate/stalemate/draw, \texttt{push/pop} trạng thái
+    \item \textbf{pygame}: xây dựng giao diện đồ họa
+    \item \textbf{time, math, random, dataclasses, typing}: hỗ trợ benchmark, heuristic, cấu hình và type hints
+\end{itemize}
+
+\section{Kiến trúc hệ thống}
+
+\subsection{Tổ chức thư mục}
+
+\begin{verbatim}
+chess_ai_project/
+├── main.py
+├── requirements.txt
+├── report.tex
+├── src/
+│   ├── config.py
+│   ├── game_manager.py
+│   ├── renderer.py
+│   ├── input_handler.py
+│   ├── utils.py
+│   ├── ai/
+│   │   ├── base_agent.py
+│   │   ├── alpha_beta_agent.py
+│   │   ├── mcts_agent.py
+│   │   ├── evaluation.py
+│   │   └── mcts_node.py
+│   ├── ui/
+│   └── experiments/
+├── docs/
+│   └── screenshots/
+└── results/
+\end{verbatim}
+
+\subsection{Nguyên tắc thiết kế}
+
+Project được chia module để tách riêng các phần:
+\begin{itemize}[leftmargin=1.5cm]
+    \item \textbf{GUI}: chịu trách nhiệm hiển thị, xử lý click, và điều hướng scene
+    \item \textbf{Game logic}: quản lý trạng thái bàn cờ và điều phối lượt chơi
+    \item \textbf{AI}: mỗi agent chỉ nhận một \texttt{chess.Board} và trả về một nước đi
+    \item \textbf{Benchmark}: chạy độc lập với GUI để tạo dữ liệu thực nghiệm
+\end{itemize}
+
+Cách chia này giúp hệ thống dễ kiểm thử, dễ mở rộng, và thuận tiện khi viết báo cáo vì mỗi phần có vai trò rõ ràng.
+
+\subsection{Luồng xử lý chính}
+
+\begin{enumerate}[leftmargin=1.5cm]
+    \item \texttt{main.py} khởi tạo cửa sổ \texttt{pygame} và vào vòng lặp chính.
+    \item Người dùng chọn mode ở menu, sau đó hệ thống tạo một \texttt{MatchConfig}.
+    \item \texttt{GameManager} quản lý đối tượng \texttt{chess.Board}, nước đi cuối, quân đang chọn, lịch sử nước đi và trạng thái game.
+    \item Nếu tới lượt người chơi, \texttt{InputHandler} ánh xạ tọa độ chuột sang ô cờ và gửi yêu cầu cho \texttt{GameManager}.
+    \item Nếu tới lượt AI, \texttt{GameManager} sao chép trạng thái bàn cờ và chạy agent trong thread nền để GUI không bị treo.
+    \item \texttt{Renderer} vẽ bàn cờ, quân cờ, highlight, thống kê AI và thông báo kết thúc ván.
+\end{enumerate}
+
+\section{Chức năng giao diện}
+
+GUI hỗ trợ bốn mode:
+\begin{itemize}[leftmargin=1.5cm]
+    \item Human vs Human
+    \item Human vs AlphaBeta
+    \item Human vs MCTS
+    \item AlphaBeta vs MCTS
+\end{itemize}
+
+Các chức năng chính của GUI:
+\begin{itemize}[leftmargin=1.5cm]
+    \item vẽ bàn cờ 8x8 và quân cờ từ sprite PNG
+    \item chọn quân bằng chuột
+    \item highlight ô đang chọn
+    \item highlight các nước đi hợp lệ
+    \item highlight nước đi vừa thực hiện
+    \item hiển thị trạng thái \textit{turn}, check, checkmate, stalemate, draw
+    \item nút \texttt{Restart} và \texttt{Back to Menu}
+    \item panel hiển thị thống kê AI: thời gian suy nghĩ, node searched, iteration, evaluation
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{menu.png}
+    \caption{Menu chọn mode và cấu hình agent}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{gameplay.png}
+    \caption{Giao diện bàn cờ trong lúc chơi}
+\end{figure}
+
+\section{Thuật toán Alpha-Beta Pruning}
+
+\subsection{Ý tưởng}
+
+Alpha-Beta là phiên bản tối ưu của minimax cho trò chơi hai người có tính đối kháng. Trong cờ vua:
+\begin{itemize}[leftmargin=1.5cm]
+    \item Trắng cố gắng tối đa hóa điểm đánh giá
+    \item Đen cố gắng tối thiểu hóa điểm đánh giá
+\end{itemize}
+
+Alpha-Beta sử dụng hai ngưỡng:
+\begin{itemize}[leftmargin=1.5cm]
+    \item $\alpha$: giá trị tốt nhất mà phía tối đa hóa đã đảm bảo được
+    \item $\beta$: giá trị tốt nhất mà phía tối thiểu hóa đã đảm bảo được
+\end{itemize}
+
+Nếu tại một thời điểm $\alpha \geq \beta$, nhánh hiện tại sẽ bị cắt tỉa vì không thể cải thiện kết quả cuối cùng.
+
+\subsection{Giả mã}
+
+\begin{verbatim}
+alphabeta(node, depth, alpha, beta, maximizing):
+    if depth == 0 or node is terminal:
+        return evaluate(node)
+
+    if maximizing:
+        value = -infinity
+        for child in children(node):
+            value = max(value, alphabeta(child, depth-1, alpha, beta, false))
+            alpha = max(alpha, value)
+            if alpha >= beta:
+                break
+        return value
+    else:
+        value = +infinity
+        for child in children(node):
+            value = min(value, alphabeta(child, depth-1, alpha, beta, true))
+            beta = min(beta, value)
+            if alpha >= beta:
+                break
+        return value
+\end{verbatim}
+
+\subsection{Hàm đánh giá}
+
+Project sử dụng heuristic trong \texttt{src/ai/evaluation.py} gồm:
+\begin{itemize}[leftmargin=1.5cm]
+    \item \textbf{Material score}: Pawn = 100, Knight = 320, Bishop = 330, Rook = 500, Queen = 900, King = 20000
+    \item \textbf{Piece-square tables}: thưởng vị trí tốt cho từng loại quân
+    \item \textbf{Mobility bonus}: số lượng nước đi hợp lệ của mỗi bên
+    \item \textbf{Check bonus / penalty}: phạt bên đang bị chiếu
+    \item \textbf{Terminal score}: điểm rất lớn cho checkmate, bằng 0 cho thế hòa
+\end{itemize}
+
+\subsection{Move ordering}
+
+Để tăng hiệu quả cắt tỉa, agent ưu tiên:
+\begin{itemize}[leftmargin=1.5cm]
+    \item nước phong cấp
+    \item nước chiếu
+    \item nước bắt quân
+    \item nhập thành
+\end{itemize}
+
+Nhờ đó số node cần duyệt giảm đáng kể ở cùng độ sâu tìm kiếm.
+
+\subsection{Ưu và nhược điểm}
+
+\textbf{Ưu điểm}
+\begin{itemize}[leftmargin=1.5cm]
+    \item quyết định có tính xác định
+    \item dễ giải thích và phù hợp với kiến thức minimax trong môn học
+    \item hoạt động tốt ở depth nhỏ đến trung bình
+\end{itemize}
+
+\textbf{Nhược điểm}
+\begin{itemize}[leftmargin=1.5cm]
+    \item phụ thuộc mạnh vào chất lượng hàm heuristic
+    \item chi phí tìm kiếm tăng nhanh khi depth tăng
+    \item khó nhìn xa nếu cấu hình depth quá thấp
+\end{itemize}
+
+\section{Thuật toán Monte Carlo Tree Search}
+
+\subsection{Ý tưởng}
+
+MCTS không duyệt toàn bộ cây trò chơi theo độ sâu cố định mà xây dựng cây dần dần thông qua nhiều lần mô phỏng. Thuật toán đặc biệt hữu ích khi không muốn phụ thuộc quá nhiều vào một hàm heuristic cứng.
+
+\subsection{Bốn bước của MCTS}
+
+\begin{enumerate}[leftmargin=1.5cm]
+    \item \textbf{Selection}: đi từ node gốc xuống theo child có UCT tốt nhất
+    \item \textbf{Expansion}: mở rộng một nước đi chưa thử
+    \item \textbf{Simulation}: rollout cho tới khi game kết thúc hoặc đạt depth giới hạn
+    \item \textbf{Backpropagation}: cập nhật visit count và total value trên đường đi ngược lên
+\end{enumerate}
+
+\subsection{Công thức UCT}
+
+Project sử dụng công thức:
+\[
+UCT = \frac{w_i}{n_i} + c \sqrt{\frac{\ln N}{n_i}}
+\]
+
+trong đó:
+\begin{itemize}[leftmargin=1.5cm]
+    \item $w_i$: tổng giá trị tích lũy của node con thứ $i$
+    \item $n_i$: số lần thăm node con thứ $i$
+    \item $N$: số lần thăm node cha
+    \item $c$: hằng số exploration
+\end{itemize}
+
+Thành phần thứ nhất ưu tiên node đã cho kết quả tốt; thành phần thứ hai ưu tiên node ít được khám phá.
+
+\subsection{Chính sách rollout và reward}
+
+Trong rollout, project không chọn hoàn toàn ngẫu nhiên mà ưu tiên:
+\begin{itemize}[leftmargin=1.5cm]
+    \item nước phong cấp
+    \item nước chiếu
+    \item nước bắt quân
+\end{itemize}
+
+Reward được chuẩn hóa như sau:
+\begin{itemize}[leftmargin=1.5cm]
+    \item thắng = 1
+    \item hòa = 0.5
+    \item thua = 0
+\end{itemize}
+
+Nếu rollout dừng do đạt depth giới hạn, hệ thống dùng heuristic evaluation để suy ra một soft reward trong khoảng $[0, 1]$.
+
+\subsection{Ưu và nhược điểm}
+
+\textbf{Ưu điểm}
+\begin{itemize}[leftmargin=1.5cm]
+    \item linh hoạt theo iteration budget hoặc time budget
+    \item dễ benchmark vì có thể khống chế tài nguyên rõ ràng
+    \item thể hiện rõ pipeline Selection--Expansion--Simulation--Backpropagation
+\end{itemize}
+
+\textbf{Nhược điểm}
+\begin{itemize}[leftmargin=1.5cm]
+    \item ít ổn định hơn Alpha-Beta về mặt quyết định
+    \item phụ thuộc mạnh vào rollout policy và ngân sách mô phỏng
+    \item với budget thấp có thể chọn nước đi kém trực giác
+\end{itemize}
+
+\section{Thiết lập thực nghiệm và benchmark}
+
+\subsection{Mục tiêu}
+
+Phần thực nghiệm nhằm so sánh hai chiến lược tìm kiếm theo các tiêu chí:
+\begin{itemize}[leftmargin=1.5cm]
+    \item số ván thắng
+    \item thời gian trung bình mỗi nước đi
+    \item node searched của Alpha-Beta
+    \item số iteration của MCTS
+    \item độ ổn định về thời gian tính toán
+\end{itemize}
+
+\subsection{Cấu hình benchmark}
+
+\begin{table}[H]
+    \centering
+    \begin{tabular}{ll}
+        \toprule
+        \textbf{Tham số} & \textbf{Giá trị} \\
+        \midrule
+        Tổng số ván & 10 \\
+        Phân bố màu & 5 ván Alpha-Beta đi trắng, 5 ván MCTS đi trắng \\
+        Alpha-Beta depth & 3 \\
+        MCTS mode & Time budget \\
+        MCTS time budget & 0.25 giây / nước \\
+        MCTS rollout depth & 12 \\
+        Giới hạn độ dài ván & 60 plies \\
+        File xuất kết quả & \texttt{results/benchmark\_results.csv} \\
+        File tóm tắt & \texttt{results/benchmark\_summary.md} \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\subsection{Kết quả thực nghiệm}
+
+\begin{table}[H]
+    \centering
+    \begin{tabular}{lcc}
+        \toprule
+        \textbf{Metric} & \textbf{Alpha-Beta} & \textbf{MCTS} \\
+        \midrule
+        Wins & 10 & 0 \\
+        Average move time (s) & 0.5980 & 0.2537 \\
+        Average nodes / iterations & 1835.1 nodes & 38.4 iterations \\
+        Move-time standard deviation & 0.1520 & 0.0009 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+Các quan sát bổ sung:
+\begin{itemize}[leftmargin=1.5cm]
+    \item Số ván hòa: 0
+    \item Độ dài trung bình mỗi ván: 40.7 plies
+    \item Agent mạnh hơn trong benchmark hiện tại: Alpha-Beta
+    \item Agent nhanh hơn về thời gian mỗi nước: MCTS
+    \item Agent ổn định hơn theo phương sai thời gian: MCTS
+\end{itemize}
+
+\subsection{Phân tích}
+
+Kết quả cho thấy Alpha-Beta chiếm ưu thế rõ rệt về sức mạnh thi đấu trong cấu hình benchmark hiện tại. Điều này hợp lý vì:
+\begin{itemize}[leftmargin=1.5cm]
+    \item Alpha-Beta có khả năng tìm kiếm đối kháng có cấu trúc ở depth cố định
+    \item Heuristic evaluation của project đủ tốt để hỗ trợ lựa chọn nước đi ở midgame
+    \item MCTS trong project được thiết kế ưu tiên tính đơn giản và đúng quy trình hơn là tối ưu sức mạnh
+\end{itemize}
+
+Tuy nhiên, MCTS lại có lợi thế về:
+\begin{itemize}[leftmargin=1.5cm]
+    \item thời gian mỗi nước đi thấp hơn
+    \item độ ổn định thời gian cao hơn
+    \item khả năng cấu hình theo time budget hoặc iteration budget
+\end{itemize}
+
+Do đó, nếu mục tiêu là \textit{đúng rubric, dễ giải thích, dễ benchmark}, việc triển khai đồng thời Alpha-Beta và MCTS là hợp lý và cho thấy sự khác biệt rõ ràng giữa hai hướng tiếp cận AI.
+
+\section{Hướng dẫn chạy chương trình}
+
+\subsection{Chạy GUI}
+
+\begin{verbatim}
+pip install -r requirements.txt
+python main.py
+\end{verbatim}
+
+\subsection{Chạy benchmark}
+
+\begin{verbatim}
+python -m src.experiments.benchmark
+\end{verbatim}
+
+\subsection{Các mode hỗ trợ}
+
+\begin{itemize}[leftmargin=1.5cm]
+    \item Human vs Human
+    \item Human vs AlphaBeta
+    \item Human vs MCTS
+    \item AlphaBeta vs MCTS
+\end{itemize}
+
+\section{Kết luận}
+
+Project đã hoàn thành đầy đủ các yêu cầu chính của Homework 2:
+\begin{itemize}[leftmargin=1.5cm]
+    \item xây dựng GUI chơi cờ hoàn chỉnh
+    \item cài đặt Alpha-Beta Pruning
+    \item cài đặt Monte Carlo Tree Search
+    \item thực hiện benchmark so sánh và xuất kết quả
+    \item chuẩn bị tài liệu để phục vụ báo cáo và demo
+\end{itemize}
+
+Điểm mạnh của bài làm là cấu trúc code rõ ràng, tách biệt GUI và AI, dễ trình bày khi demo, và có số liệu thực nghiệm cụ thể thay vì chỉ so sánh cảm tính. Đây là một nền tảng phù hợp để mở rộng tiếp nếu muốn cải thiện heuristic, rollout policy hoặc giao diện trong các bước sau.
+
+\end{document}

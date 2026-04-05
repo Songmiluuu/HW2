@@ -1,0 +1,11 @@
+game_id,white_agent,black_agent,winner,winner_agent,result,plies,avg_white_time_s,avg_black_time_s,avg_alphabeta_time_s,avg_mcts_time_s,avg_alphabeta_nodes,avg_mcts_iterations,total_game_time_s
+1,Alpha-Beta,MCTS,White,Alpha-Beta,1-0,59,0.8447,0.2528,0.8447,0.2528,2602.0,35.8,32.6965
+2,Alpha-Beta,MCTS,White,Alpha-Beta,1-0,47,0.6583,0.2538,0.6583,0.2538,1973.5,38.1,21.6534
+3,Alpha-Beta,MCTS,White,Alpha-Beta,1-0,59,0.5768,0.2531,0.5768,0.2531,1926.7,42.4,24.6643
+4,Alpha-Beta,MCTS,White,Alpha-Beta,1-0,37,0.5382,0.253,0.5382,0.253,1486.7,36.7,14.7942
+5,Alpha-Beta,MCTS,White,Alpha-Beta,1-0,27,0.3689,0.2561,0.3689,0.2561,1140.2,40.9,8.5026
+6,MCTS,Alpha-Beta,Black,Alpha-Beta,0-1,32,0.2528,0.6322,0.6322,0.2528,1978.2,38.2,14.1712
+7,MCTS,Alpha-Beta,Black,Alpha-Beta,0-1,54,0.2539,0.647,0.647,0.2539,2124.1,37.6,24.3436
+8,MCTS,Alpha-Beta,Black,Alpha-Beta,0-1,58,0.2544,0.6665,0.6665,0.2544,2020.6,37.3,26.7241
+9,MCTS,Alpha-Beta,Black,Alpha-Beta,0-1,10,0.2533,0.3107,0.3107,0.2533,873.8,40.0,2.8237
+10,MCTS,Alpha-Beta,Black,Alpha-Beta,0-1,24,0.2538,0.7368,0.7368,0.2538,2225.5,36.9,11.8989
